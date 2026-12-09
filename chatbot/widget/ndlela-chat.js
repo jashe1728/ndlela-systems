@@ -11,6 +11,16 @@
     timing: 'Project pricing and delivery timelines depend on scope and are not estimated automatically. For more details, contact Shelton on WhatsApp (+351 910 058 371).'
   };
 
+  const FAQ_ANSWERS_PT = {
+    what: 'A Ndlela Systems ajuda pessoas a criar negócios e empresas existentes a melhorar através de serviços digitais práticos: sites, aplicações de complexidade adequada, sistemas empresariais, organização e automação de processos, ligação de ferramentas, organização de processos de pagamento, Excel/Sheets e consultoria operacional prática.',
+    fit: 'A Ndlela Systems destina-se a pequenas e médias empresas, empresários em nome individual e empreendedores em início de atividade.',
+    work: 'Sim. Começamos por compreender o processo e as ferramentas atuais e procuramos ligar os sistemas existentes ou organizar processos em Excel/Sheets e sistemas empresariais práticos, sem garantir antecipadamente todas as integrações.',
+    websites: 'Sim. Criamos sites e aplicações de complexidade adequada, além de sistemas empresariais práticos. Os exemplos públicos incluem OhhhTC, Delícias da Jade e Asheerah Hair.',
+    process: 'A primeira consulta é gratuita e exploratória. Conversamos sobre os objetivos ou dificuldades do seu negócio e sugerimos próximos passos práticos, sem compromisso.',
+    ai: 'A IA é considerada apenas quando melhora um processo real. A Ndlela não parte da IA nem presume que seja a resposta certa.',
+    timing: 'O preço e o prazo de entrega dependem do âmbito do projeto e não são calculados automaticamente. Para mais detalhes, contacte o Shelton por WhatsApp (+351 910 058 371).'
+  };
+
   const DEFAULT_CONTACT = {
     whatsappNumber: '351910058371',
     whatsappDisplay: '+351 910 058 371',
@@ -193,7 +203,8 @@
     const faqAnswer = root.querySelector('#faq-answer');
 
     const history = [];
-    let currentLang = 'en';
+    let currentLang = document.documentElement.lang === 'pt-PT' ? 'pt' : 'en';
+    let activeFaq = null;
     let inFlight = false;
 
     attachWheelScrollGuard(chatScrollArea);
@@ -249,7 +260,7 @@
 
     function renderInitialGreeting() {
       if (!threadEl) return;
-      appendMessage('assistant', GREETING_TEXT, 'chat-msg--greeting');
+      appendMessage('assistant', currentLang === 'pt' ? 'Olá, sou o Makweru. Como posso ajudar?' : GREETING_TEXT, 'chat-msg--greeting');
     }
 
     function appendContactCard(lang, userContext) {
@@ -369,8 +380,9 @@
 
     function showQuickFaq(key) {
       if (!faqAnswer) return;
-      const answer = FAQ_ANSWERS[key];
+      const answer = (document.documentElement.lang === 'pt-PT' ? FAQ_ANSWERS_PT : FAQ_ANSWERS)[key];
       if (!answer) return;
+      activeFaq = key;
       faqAnswer.replaceChildren();
       faqAnswer.appendChild(document.createTextNode(answer));
       faqAnswer.appendChild(document.createElement('br'));
@@ -379,7 +391,7 @@
       contactLink.href = DEFAULT_CONTACT.whatsappBaseUrl;
       contactLink.target = '_blank';
       contactLink.rel = 'noopener noreferrer';
-      contactLink.textContent = 'For more details, contact Shelton on WhatsApp ↗';
+      contactLink.textContent = document.documentElement.lang === 'pt-PT' ? 'Para mais detalhes, contacte o Shelton por WhatsApp ↗' : 'For more details, contact Shelton on WhatsApp ↗';
       faqAnswer.appendChild(contactLink);
       faqAnswer.hidden = false;
       if (faqScrollArea) {
@@ -391,8 +403,7 @@
       const text = String(rawText || '').trim();
       if (!text || inFlight) return;
 
-      const detected = detectClientLanguage(text);
-      updateUiLanguage(detected);
+      const detected = document.documentElement.lang === 'pt-PT' ? 'pt' : 'en';
       appendMessage('user', text);
       history.push({ role: 'user', content: text });
       if (history.length > 12) history.splice(0, history.length - 12);
@@ -423,6 +434,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             clientId,
+            language: detected,
             messages: history
           })
         });
@@ -459,7 +471,7 @@
         }
 
         const replyLang = data.language === 'pt' ? 'pt' : 'en';
-        updateUiLanguage(replyLang);
+
 
         const showHandoff = Boolean(data.handoff);
         const showCta = !showHandoff && shouldShowContactCta(data.reply);
@@ -495,7 +507,14 @@
       }
     }
 
+    updateUiLanguage(currentLang);
     renderInitialGreeting();
+    document.addEventListener('ndlela:language', event => {
+      updateUiLanguage(event.detail.language);
+      const greeting = threadEl?.querySelector('.chat-msg--greeting');
+      if (greeting) greeting.textContent = currentLang === 'pt' ? 'Olá, sou o Makweru. Como posso ajudar?' : GREETING_TEXT;
+      if (activeFaq) showQuickFaq(activeFaq);
+    });
 
     chatLauncherBtn?.addEventListener('click', () => {
       const isExpanded = chatLauncherBtn.getAttribute('aria-expanded') === 'true';
@@ -534,8 +553,8 @@
     clearBtn?.addEventListener('click', () => {
       history.length = 0;
       if (threadEl) threadEl.replaceChildren();
+      updateUiLanguage(document.documentElement.lang === 'pt-PT' ? 'pt' : 'en');
       renderInitialGreeting();
-      updateUiLanguage('en');
     });
 
     root.querySelectorAll('[data-faq]').forEach((btn) => {
@@ -575,7 +594,7 @@
         bottleneckInput?.focus();
         return;
       }
-      const detected = detectClientLanguage(`${nameInput?.value || ''} ${bottleneck}`);
+      const detected = document.documentElement.lang === 'pt-PT' ? 'pt' : 'en';
       updateUiLanguage(detected);
       const handoff = buildClientHandoff(
         {

@@ -3,11 +3,15 @@
 !.gitignore
 !CNAME
 !index.html
+!i18n.js
 !favicon.svg
 !package.json
 !package-lock.json
 !tests/
 !tests/site-test.mjs
+!tests/language-test.mjs
+!tests/mobile-cta-overlap-test.mjs
+!tests/browser-support.mjs
 !tests/chatbot-unit-test.mjs
 !tests/chatbot-widget-test.mjs
 !chatbot/

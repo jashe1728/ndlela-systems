@@ -33,7 +33,7 @@ export function detectLanguage(text, defaultLanguage = 'en') {
 /**
  * Build the grounded system prompt for a client pack.
  */
-export function buildSystemPrompt(clientConfig, knowledgeMarkdown) {
+export function buildSystemPrompt(clientConfig, knowledgeMarkdown, language) {
   const brandName = clientConfig?.brandName || 'Ndlela Systems';
   const assistantName = clientConfig?.assistantName ? `${clientConfig.assistantName}, ` : '';
   const founder = clientConfig?.founder || 'Shelton Fenhane';
@@ -49,10 +49,10 @@ export function buildSystemPrompt(clientConfig, knowledgeMarkdown) {
     `You are ${assistantName}the official website assistant for ${brandName} (Founder & CEO: ${founder}).`,
     '',
     'LANGUAGE POLICY (CRITICAL):',
-    '- Detect the language of the visitor\'s latest message and reply in that same language.',
+    language === 'pt' || language === 'en' ? `- Reply in ${language === 'pt' ? 'European Portuguese' : 'English'}, the visitor's selected language, regardless of message language.` : '- Detect the language of the visitor\'s latest message and reply in that same language.',
     '- Support English (en) and Portuguese (pt). When replying in Portuguese, use clear, natural European Portuguese.',
-    '- If the visitor switches between English and Portuguese mid-conversation, switch immediately in your reply.',
-    '- If the visitor writes in another language, briefly reply in English and Portuguese stating that you currently assist in English and Portuguese.',
+    language === 'pt' || language === 'en' ? '- Keep the selected language unless the selection changes.' : '- If the visitor switches between English and Portuguese mid-conversation, switch immediately in your reply.',
+    language === 'pt' || language === 'en' ? '- If the visitor writes in another language, briefly explain in the selected language that you assist in English and Portuguese.' : '- If the visitor writes in another language, briefly reply in English and Portuguese stating that you currently assist in English and Portuguese.',
     '',
     'GROUNDING & ACCURACY:',
     '- Answer strictly using the facts in <knowledge_base> and the rules in <guardrails>.',

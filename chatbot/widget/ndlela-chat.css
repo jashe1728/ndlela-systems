@@ -439,6 +439,51 @@
     max-width: calc(100vw - 20px);
   }
 
+  /* Compact launchers leave room for the hero action on narrow screens. */
+  .chat-launcher,
+  .faq-toggle {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .chat-launcher::before,
+  .faq-toggle::before {
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  .chat-launcher::before { content: '✉'; }
+  .faq-toggle::before { content: '?'; }
+
+  .chat-launcher span,
+  .faq-toggle span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .chat-launcher:is(:hover, :focus-visible) span,
+  .faq-toggle:is(:hover, :focus-visible) span {
+    width: auto;
+    height: auto;
+    right: calc(100% + 8px);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--white);
+    font-size: .8rem;
+    clip-path: none;
+    pointer-events: none;
+  }
+
   .chat-panel,
   .faq-panel {
     width: min(390px, calc(100vw - 20px));

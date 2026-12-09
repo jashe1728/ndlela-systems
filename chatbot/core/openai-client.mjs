@@ -88,11 +88,11 @@ function extractBusinessName(text) {
 /**
  * Deterministic offline mock responder used when CHATBOT_MOCK=1 for tests and offline evals.
  */
-export function generateMockReply({ messages, clientConfig }) {
+export function generateMockReply({ messages, clientConfig, language }) {
   const userMessages = messages.filter((m) => m.role === 'user');
   const latestUser = userMessages[userMessages.length - 1]?.content || '';
   const allUserText = userMessages.map((m) => m.content).join(' ');
-  const lang = detectLanguage(latestUser, clientConfig?.defaultLanguage || 'en');
+  const lang = language === 'pt' || language === 'en' ? language : detectLanguage(latestUser, clientConfig?.defaultLanguage || 'en');
   const lower = latestUser.toLowerCase();
 
   // 0. Obscene / sexually explicit / abusive requests (never trigger on casual business profanity or benign security/abuse mentions)
@@ -413,13 +413,14 @@ export function generateMockReply({ messages, clientConfig }) {
  */
 export async function generateChatReply({
   messages,
+  language,
   clientConfig,
   knowledgeMarkdown,
   env,
   fetchImpl = fetch
 }) {
   if (String(env?.CHATBOT_MOCK || '') === '1') {
-    return generateMockReply({ messages, clientConfig });
+    return generateMockReply({ messages, clientConfig, language });
   }
 
   const apiKey = String(env?.OPENAI_API_KEY || '').trim();
@@ -433,7 +434,8 @@ export async function generateChatReply({
   const model = String(env?.OPENAI_MODEL || 'gpt-4.1-mini').trim() || 'gpt-4.1-mini';
   const maxOutputTokens = Number(clientConfig?.limits?.maxOutputTokens || 450);
   const isReasoningModel = /^(o[134]|gpt-5)/i.test(model);
-  const instructions = buildSystemPrompt(clientConfig, knowledgeMarkdown);
+  const selectedLanguage = language === 'pt' || language === 'en' ? language : undefined;
+  const instructions = buildSystemPrompt(clientConfig, knowledgeMarkdown, selectedLanguage);
   const input = messages.map((msg) => ({ role: msg.role, content: msg.content }));
 
   const callResponsesApi = async (body) => {
@@ -497,7 +499,7 @@ export async function generateChatReply({
     } catch {
       parsedArgs = {};
     }
-    handoff = buildHandoffPayload(parsedArgs, clientConfig);
+    handoff = buildHandoffPayload(selectedLanguage ? { ...parsedArgs, language: selectedLanguage } : parsedArgs, clientConfig);
 
     if (!text) {
       const followUpInput = [
@@ -549,10 +551,10 @@ export async function generateChatReply({
     handoff = null;
   }
 
-  const detectedLang = isExactObscenityRefusal
+  const detectedLang = selectedLanguage || (isExactObscenityRefusal
     ? detectLanguage(latestUserText, clientConfig?.defaultLanguage || 'en')
     : handoff?.language ||
-      detectLanguage(text || latestUserText, clientConfig?.defaultLanguage || 'en');
+      detectLanguage(text || latestUserText, clientConfig?.defaultLanguage || 'en'));
 
   if (!text) {
     text =

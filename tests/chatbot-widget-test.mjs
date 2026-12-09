@@ -1,25 +1,22 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import os from 'node:os';
+import { launchBrowser } from './browser-support.mjs';
 import { startLocalServer } from '../chatbot/server/local-dev.mjs';
 
-const ARTIFACT_SCRATCH_DIR =
-  'C:\\Users\\PC\\.t3\\userdata\\providers\\antigravity\\ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32\\antigravity-acp\\brain\\099f6407-bf55-4751-94b4-e79f3bf33344\\scratch';
+const ARTIFACT_SCRATCH_DIR = path.join(process.env.TMPDIR || os.tmpdir(), 'ndlela-widget-tests');
 
 await fs.mkdir(ARTIFACT_SCRATCH_DIR, { recursive: true });
 
 const serverInstance = await startLocalServer({
   port: 0,
-  envOverrides: { CHATBOT_MOCK: '1', RATE_LIMIT_PER_MIN: '100' }
+  envOverrides: { CHATBOT_MOCK: '1', RATE_LIMIT_PER_MIN: '100', LEAD_WEBHOOK_URL: '' }
 });
 
-const browser = await chromium.launch({
-  executablePath: 'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
-  headless: true
-});
-
+let browser;
 try {
+  browser = await launchBrowser();
   for (const viewport of [
     { width: 320, height: 844 },
     { width: 375, height: 844 },
@@ -243,6 +240,6 @@ try {
     console.log(`PASS  widget-test viewport=${viewport.width}x${viewport.height}`);
   }
 } finally {
-  await browser.close();
+  await browser?.close();
   await serverInstance.close();
 }

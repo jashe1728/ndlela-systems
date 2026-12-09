@@ -1,16 +1,16 @@
-import { chromium } from 'playwright-core';
+import { launchBrowser, startTestServer } from './browser-support.mjs';
 
-const browser = await chromium.launch({
-  executablePath: 'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
-  headless: true
-});
+const { server, baseUrl } = await startTestServer();
+let browser;
+try {
+browser = await launchBrowser();
 const results = [];
 for (const width of [320, 375, 390, 430, 768, 1100, 1440]) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   const errors = [];
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('http://127.0.0.1:8123/index.html', { waitUntil: 'domcontentloaded' });
+  await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
   const state = await page.evaluate(() => ({
     title: document.title,
     h1: document.querySelector('h1')?.textContent.trim(),
@@ -58,8 +58,8 @@ for (const width of [320, 375, 390, 430, 768, 1100, 1440]) {
   results.push({ width, ...state, transitionProgress, transitionActive, ...interaction, ...brandToggle, ...faqState, overflow: state.scrollWidth > state.viewportWidth, errors });
   await page.close();
 }
-await browser.close();
 console.log(JSON.stringify(results, null, 2));
 if (results.some(result => result.overflow || result.errors.length || result.h1 !== 'Make the work behind your business simpler' || result.favicon !== 'favicon.svg' || result.logoSrc !== 'assets/ndlela-systems-primary.png' || !result.logoLoaded || result.portraitSrc !== 'assets/shelton-fenhane.jpg' || !result.portraitLoaded || !result.transitionActive || result.sections !== 8 || result.railCount !== 8 || !result.frictionActive || !result.frictionRevealed || result.progressWidth <= 0 || result.selected !== 'true' || result.activePanel !== 'brand-panel-jade' || result.hiddenPanels !== 2 || !result.brandCopyVerified || result.genericBrandCopy || !result.workflowReview || result.expanded !== 'true' || !result.answerVisible || !result.answerHasFit || result.contactLinks !== 1)) {
-  process.exit(1);
+  process.exitCode = 1;
 }
+} finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }

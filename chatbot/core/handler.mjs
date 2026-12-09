@@ -213,6 +213,9 @@ export async function handleChatRequest(
   }
 
   const trimmedHistory = normalizedMessages.slice(-maxHistory);
+  if (body.language !== undefined && body.language !== 'en' && body.language !== 'pt') {
+    return jsonResponse({ error: 'invalid_language' }, 400, cors.headers);
+  }
   const lastMessage = trimmedHistory[trimmedHistory.length - 1];
   if (!lastMessage || lastMessage.role !== 'user') {
     return jsonResponse({ error: 'last_message_must_be_user' }, 400, cors.headers);
@@ -221,6 +224,7 @@ export async function handleChatRequest(
   try {
     const result = await generateChatReply({
       messages: trimmedHistory,
+      language: body.language,
       clientConfig,
       knowledgeMarkdown,
       env,

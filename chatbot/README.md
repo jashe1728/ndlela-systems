@@ -30,6 +30,10 @@ A client-configurable bilingual (**PT / EN**) AI assistant architecture using **
 
 ## 2. Running Tests & Evals
 
+`npm test` runs the core tests and the existing site and language browser tests against an isolated, automatically closed ephemeral local server. Browser tests require a Chromium-family browser: install Chromium/Chrome/Edge/Brave in a standard location or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable. `npm run test:widget` runs the separate widget suite.
+
+The chat request accepts an optional `language` field, exactly `en` or `pt`. When supplied it selects the reply language; when omitted, legacy message-language detection remains in effect. Invalid values return `400 invalid_language`. The selected language does not override safety rules.
+
 ```powershell
 # Core unit, security, rate-limit, and Worker handler tests
 node --test tests/chatbot-unit-test.mjs
